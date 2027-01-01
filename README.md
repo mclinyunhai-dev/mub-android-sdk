@@ -1,6 +1,6 @@
 # MUB Android SDK（Kotlin）
 
-凌云海用户数据托管（MUB）通用 Kotlin / Android 客户端 SDK，版本 `1.0.0`，坐标 `com.mclinyunhai:mub-sdk:1.0.0`。
+凌云海用户数据托管（MUB）通用 Kotlin / Android 客户端 SDK，版本 `1.0.0`，坐标 `com.mclinyunhai:mub-android-sdk:1.0.0`。
 
 - 对接地址：`https://api.mclinyunhai.com/mub/v1`（全部经 API 网关，SDK 不直连站点内部接口）
 - 运行环境：Android 5.0（API 21）及以上，或任意 JVM；Kotlin 1.9 及以上；协程 API（挂起函数）
@@ -14,7 +14,7 @@
 
 ```kotlin
 dependencies {
-    implementation("com.mclinyunhai:mub-sdk:1.0.0")
+    implementation("com.mclinyunhai:mub-android-sdk:1.0.0")
 }
 ```
 

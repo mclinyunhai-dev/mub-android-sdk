@@ -36,11 +36,17 @@ kotlin {
 publishing {
     publications {
         create<MavenPublication>("maven") {
-            artifactId = "mub-sdk"
+            artifactId = "mub-android-sdk"
             from(components["java"])
             pom {
                 name.set("MUB Android SDK")
                 description.set("MUB（凌云海用户数据与授权认证托管服务）通用 Kotlin / Android 客户端 SDK")
+                licenses {
+                    license {
+                        name.set("Apache License 2.0")
+                        url.set("https://www.apache.org/licenses/LICENSE-2.0")
+                    }
+                }
             }
         }
     }
