@@ -1,16 +1,81 @@
-# MUB Android SDK（Kotlin）
+<div align="center">
 
-凌云海用户数据托管（MUB）通用 Kotlin / Android 客户端 SDK，版本 `1.0.0`，坐标 `com.mclinyunhai:mub-android-sdk:1.0.0`。
+# MUB Android SDK
 
-- 对接地址：`https://api.mclinyunhai.com/mub/v1`（全部经 API 网关，SDK 不直连站点内部接口）
-- 运行环境：Android 5.0（API 21）及以上，或任意 JVM；Kotlin 1.9 及以上；协程 API（挂起函数）
-- 依赖：`okhttp` 4.12、`kotlinx-coroutines-core-jvm` 1.9；`org.json` 由 Android 运行时提供（`compileOnly`）
-- 覆盖全部对外接口：终端用户认证、数据表记录、头像上传、授权码与授权状态、沙箱；免费版到旗舰版的所有接口一视同仁，套餐与配额由服务端校验
-- 资源方法统一返回 `JSONObject`（响应套壳里的 `data`，可能为 `null`），字段名与接口文档一致
+**MCLINYUNHAI USER BACKEND · 凌云海用户数据与授权认证托管服务**
+
+Kotlin / Android 客户端 SDK，覆盖 MUB 对外接口 `mub/v1` 全部能力。
+
+[![platform](https://img.shields.io/static/v1?label=platform&message=Android%20API%2021%2B&color=3DDC84&style=for-the-badge)](#)
+[![maven](https://img.shields.io/static/v1?label=Maven&message=com.mclinyunhai:mub-android-sdk&color=C71A36&style=for-the-badge)](#安装)
+[![version](https://img.shields.io/static/v1?label=version&message=1.0.0&color=165DFF&style=for-the-badge)](CHANGELOG.md)
+[![license](https://img.shields.io/static/v1?label=license&message=Apache-2.0&color=3DA639&style=for-the-badge)](LICENSE)
+[![api](https://img.shields.io/static/v1?label=API&message=mub%2Fv1&color=165DFF&style=for-the-badge)](https://docs.mclinyunhai.com/zh-cn/mub/overview)
+
+[快速开始](#快速开始) · [接口方法](#接口方法) · [错误处理](#错误处理) · [更新日志](CHANGELOG.md) · [Apache-2.0](LICENSE)
+
+</div>
+
+---
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <strong>Maven 坐标</strong><br/>
+      <code>com.mclinyunhai:mub-android-sdk:1.0.0</code>
+    </td>
+    <td align="center" width="25%">
+      <strong>运行环境</strong><br/>
+      Android 5.0（API 21）及以上，或任意 JVM
+    </td>
+    <td align="center" width="25%">
+      <strong>SDK 版本</strong><br/>
+      <code>MubClient.VERSION</code> = <code>1.0.0</code>
+    </td>
+    <td align="center" width="25%">
+      <strong>核心依赖</strong><br/>
+      OkHttp 4.12 / 协程 / org.json
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="25%">
+      <strong>终端用户认证</strong><br/>
+      注册 / 登录 / 会话 / 改密 / 验证码
+    </td>
+    <td align="center" width="25%">
+      <strong>数据表记录</strong><br/>
+      增删改查 / 过滤 / 排序 / 分页 / 校验
+    </td>
+    <td align="center" width="25%">
+      <strong>授权与卡密</strong><br/>
+      核销授权码 / 查询授权状态
+    </td>
+    <td align="center" width="25%">
+      <strong>上传与沙箱</strong><br/>
+      头像上传 / 沙箱联调与重置
+    </td>
+  </tr>
+</table>
+
+## 特性
+
+- **双凭证模式**：正式模式使用 `appId` + `appKey`，沙箱模式只填 `sandboxKey`，SDK 自动切换 `/sandbox` 前缀与请求头
+- **全接口覆盖**：认证、数据记录、头像上传、授权码与授权状态、沙箱；免费版到旗舰版的全部可用接口均由 SDK 提供，套餐与配额由服务端校验
+- **协程挂起 API**：所有方法均为 `suspend` 函数，内部在 `Dispatchers.IO` 执行，可直接在 `viewModelScope` / `lifecycleScope` 调用
+- **token 自动管理**：注册、登录自动保存，登出、重置密码、token 失效自动清除，可通过 `TokenStore` 持久化
+- **统一异常模型**：`MubException` 携带错误类别、业务码、HTTP 状态、请求编号、字段错误与可重试判断
+- **纯 Kotlin 实现**：仅依赖 OkHttp 与协程，`org.json` 使用 Android 运行时内置版本，不引入额外 JSON 库
 
 ## 安装
 
-仓库已配置 `maven-publish`，执行 `publishToMavenLocal`（或发布到私有 Maven）后引入：
+仓库已配置 `maven-publish`，发布到本地 Maven 或私有仓库后引入：
+
+```bash
+./gradlew publishToMavenLocal
+```
 
 ```kotlin
 dependencies {
@@ -18,14 +83,18 @@ dependencies {
 }
 ```
 
-JVM 工程（非 Android）还需补充 `implementation("org.json:json:20240303")`；Android 工程运行时已内置 `org.json`，无需额外声明。
+JVM 工程（非 Android）还需补充：
 
-构建需要 Gradle 8.7 及以上与 JDK 17 及以上；源码按 `jvmTarget 1.8` 编译。
+```kotlin
+implementation("org.json:json:20240303")
+```
+
+GitHub Release 提供的分发包内为 `mub-android-sdk-1.0.0.jar` 与 `mub-android-sdk-1.0.0-sources.jar`，可直接作为本地 jar 引入（需同时添加 OkHttp 4.12 与协程依赖）。构建需要 Gradle 8.7 及以上与 JDK 17 及以上，源码按 `jvmTarget 1.8` 编译。
 
 ## 快速开始
 
 ```kotlin
-import com.mclinyunhai.mub.LoginParams
+import com.mclinyunhai.mub.ListQuery
 import com.mclinyunhai.mub.MubClient
 import com.mclinyunhai.mub.MubOptions
 import com.mclinyunhai.mub.RegisterParams
@@ -56,17 +125,13 @@ suspend fun demo() = withContext(Dispatchers.IO) {
     val created = notes.create(
         JSONObject().put("title", "第一条记录").put("content", "hello"),
     )
-    val page = notes.list(
-        com.mclinyunhai.mub.ListQuery(page = 1, per = 20, sort = "id:desc"),
-    )
+    val page = notes.list(ListQuery(page = 1, per = 20, sort = "id:desc"))
 
     // 核销授权码并查询授权状态
     val redeemed = mub.license.redeem("XXXX-XXXX-XXXX")
     val status = mub.license.getStatus("pro")
 }
 ```
-
-所有方法都是挂起函数，内部在 `Dispatchers.IO` 执行，可直接在 `viewModelScope` / `lifecycleScope` 中调用；不要在 `runBlocking` 里阻塞主线程。
 
 ## 凭证模式
 
@@ -77,13 +142,13 @@ suspend fun demo() = withContext(Dispatchers.IO) {
 | 正式模式 | `MubOptions(appId, appKey)` 或 `MubClient(appId, appKey)` | `X-App-Id`、`X-App-Key`，登录后附 `Authorization: Bearer <token>` | `{baseUrl}/...` |
 | 沙箱模式 | `MubOptions(sandboxKey = "...")` | 只发 `X-Sandbox-Key`，登录后附沙箱 token | `{baseUrl}/sandbox/...` |
 
-- 沙箱预置账号：`demo@mclinyunhai.com / Demo123456`；验证码固定 `123456`。
-- 沙箱预置表：`notes`（字段 `title` / `content` / `secret`）；预置授权类型 `demo30`，授权码 `SANDBOX-DEMO-30`、`SANDBOX-DEMO-PERM`。
-- 切换环境只需换构造参数，业务方法不变；沙箱请求不占配额、不计调用量、不写正式数据。
+- 沙箱预置账号：`demo@mclinyunhai.com / Demo123456`；验证码固定 `123456`
+- 沙箱预置表：`notes`（字段 `title` / `content` / `secret`）；预置授权类型 `demo30`，授权码 `SANDBOX-DEMO-30`、`SANDBOX-DEMO-PERM`
+- 切换环境只需换构造参数，业务方法不变；沙箱请求不占配额、不计调用量、不写正式数据
 
 ```kotlin
 val sandbox = MubClient(MubOptions(sandboxKey = "sbx_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"))
-sandbox.sandbox.reset() // POST /sandbox/reset，恢复预置示例数据
+sandbox.sandbox.reset()
 sandbox.auth.login(LoginParams("demo@mclinyunhai.com", "Demo123456"))
 ```
 
@@ -110,7 +175,7 @@ val created = mub.request(
 )
 ```
 
-- `query` 中的 `JSONObject`、`JSONArray`、`Map` 自动序列化为 JSON 字符串；`body` 自动按 JSON 发送；沙箱模式自动加 `/sandbox` 前缀。
+- `query` 中的 `JSONObject`、`JSONArray`、`Map` 自动序列化为 JSON 字符串；`body` 自动按 JSON 发送；沙箱模式自动加 `/sandbox` 前缀
 
 ## 接口方法
 
@@ -184,7 +249,7 @@ mub.auth.updateMe(JSONObject().put("avatar", url))
 | `appId` / `appKey` | 正式模式必填 |
 | `sandboxKey` | 沙箱模式必填，与 `appId` / `appKey` 互斥 |
 | `token` | 初始终端用户 token；也可用 `client.setToken(token)` 设置 |
-| `tokenStore` | 实现 `get()` 与 `save(token)` 的持久化适配；登录注册自动写入，登出、重置密码、token 失效自动清除 |
+| `tokenStore` | 实现 `get()` 与 `save(token)` 的持久化适配 |
 | `timeoutMs` | 单次请求超时毫秒数，默认 `15000`；上传至少 30 秒 |
 | `headers` | 附加请求头（不会覆盖鉴权相关头） |
 
@@ -220,7 +285,7 @@ val mub = MubClient(
 
 ## 错误处理
 
-所有失败抛出 `MubException`，属性如下：
+所有失败抛出 `MubException`：
 
 | 属性 | 说明 |
 |:---|:---|
@@ -231,7 +296,7 @@ val mub = MubClient(
 | `requestId` | 请求追踪编号，可在应用「调试日志」检索 |
 | `payload` | 错误响应中的 `data`（字段校验失败时包含 `errors`） |
 | `errors` | `List<MubFieldError>`（`field`、`message`），仅字段校验失败时有值 |
-| `retryable` | 是否建议重试：`42901`、`50000` 至 `50301` 与网络错误为 `true` |
+| `retryable` | 是否建议重试：`42901`、`50000`–`50301` 与网络错误为 `true` |
 | `isValidationError` | 是否字段校验失败（40002） |
 | `isAuthError` | 是否用户登录态失效（40104 / 40105 / 40106） |
 
@@ -248,17 +313,25 @@ try {
 }
 ```
 
-常见错误码：`40002` 字段校验失败、`40100` 账号或密码错误、`40103` AppKey 错误、`40104` 未登录或 token 失效、`40105` token 已撤销、`40303` 未绑定有效套餐、`40311` 存储已满、`40401` 数据表不存在、`40402` 记录不存在、`40901` 唯一字段冲突、`40904` 账号已存在、`40905` 授权码不可核销、`42901` 请求过于频繁、`42902` 套餐日额度用完。完整列表见文档站「API 接口文档 - 错误码」。
+常见错误码：`40002` 字段校验失败、`40100` 账号或密码错误、`40103` AppKey 错误、`40104` 未登录或 token 失效、`40105` token 已撤销、`40303` 未绑定有效套餐、`40311` 存储已满、`40401` 数据表不存在、`40402` 记录不存在、`40901` 唯一字段冲突、`40904` 账号已存在、`40905` 授权码不可核销、`42901` 请求过于频繁、`42902` 套餐日额度用完。完整列表见[错误码文档](https://docs.mclinyunhai.com/zh-cn/mub/api/errors)。
 
 ## 注意事项
 
-- 应用未绑定有效套餐时只允许只读请求（GET），写操作返回 `40303`；套餐配额由服务端控制，SDK 不做本地拦截。
-- `users` 系统表不支持新建与删除记录，只能读取与更新自定义字段。
-- 加密字段写入后只存哈希，响应恒为 `null`，只能通过 `verifyField` 比对。
-- 单设备登录模式下新登录会让旧 token 返回 `40105`，SDK 会自动清除本地保存的 token。
-- 头像上传的 multipart 字段名固定为 `file`。
-- 所有挂起函数内部切到 `Dispatchers.IO`，调用方无需再包 `withContext(Dispatchers.IO)`。
+- 应用未绑定有效套餐时只允许只读请求（GET），写操作返回 `40303`；套餐配额由服务端控制，SDK 不做本地拦截
+- `users` 系统表不支持新建与删除记录，只能读取与更新自定义字段
+- 加密字段写入后只存哈希，响应恒为 `null`，只能通过 `verifyField` 比对
+- 单设备登录模式下新登录会让旧 token 返回 `40105`，SDK 会自动清除本地保存的 token
+- 头像上传的 multipart 字段名固定为 `file`
+- 所有挂起函数内部切到 `Dispatchers.IO`，调用方无需再包 `withContext(Dispatchers.IO)`
 
-## 版本
+## 相关链接
 
-当前版本 `1.0.0`（`MubClient.VERSION`），对应 MUB 对外接口 `v1`。
+- [MUB 产品介绍](https://docs.mclinyunhai.com/zh-cn/mub/overview)
+- [API 快速开始](https://docs.mclinyunhai.com/zh-cn/mub/api/quick-start)
+- [通用约定](https://docs.mclinyunhai.com/zh-cn/mub/api/conventions)
+- [更新日志](CHANGELOG.md)
+- [问题反馈](https://github.com/mclinyunhai-dev/mub-android-sdk/issues)
+
+## 许可证
+
+本项目采用 [Apache License 2.0](LICENSE) 开源许可。MUB 服务本身与 MCLINYUNHAI、凌云海等名称与标志不在许可范围内。
